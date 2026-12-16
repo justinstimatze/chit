@@ -227,6 +227,13 @@ func main() {
 			}
 
 			if session != nil {
+				// CloseSession itself fails closed on underpayment (a
+				// *server.UnderpaymentError), not just on network/settle
+				// failures: the x402 "exact" scheme settles for exactly the
+				// signed authorization.value, which a modified client could
+				// set lower than the accepted.amount it self-reports
+				// elsewhere in the same credential. A nil error here really
+				// does mean paid in full, for at least what was charged.
 				if err := m.CloseSession(context.Background(), session); err != nil {
 					log.Printf("CloseSession error: %v", err)
 					http.Error(w, "settlement failed: "+err.Error(), http.StatusPaymentRequired)
