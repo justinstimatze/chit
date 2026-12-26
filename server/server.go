@@ -13,10 +13,12 @@
 //     introspection) and yields its subject.
 //   - RequirePayment gates a metered operation: it attempts an on-demand charge
 //     and, failing that, returns a Challenge to emit as an MCP/JSON-RPC payment
-//     error. A nil Challenge with a nil error means the caller has paid.
-//   - On a push-payment retry, Verify/Settle finalize the presented credential,
-//     and RecoverOpaqueIdentity re-derives the caller identity that the bearer
-//     token can no longer carry.
+//     error. Without a Session, a nil Challenge with a nil error means the
+//     caller has paid. With one, nothing has been checked yet.
+//   - On a push-payment retry, OpenPaymentSession takes the presented credential
+//     and CloseSession settles it. Serve only after CloseSession returns nil.
+//     RecoverOpaqueIdentity re-derives the caller identity that the bearer token
+//     can no longer carry.
 //
 // Connection tokens and bearer tokens are wallet-grade secrets: chit never logs
 // them, and the default Logger discards everything.
