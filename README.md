@@ -35,11 +35,13 @@ res, _ := sess.CallTool(ctx, &mcp.CallToolParams{
 This example charges callers with self-custodial x402: the payer needs no
 ATXP account at all. It's the minimal shape. See `examples/x402stranger` for
 the complete version, including the `X402PaymentRequirements` cache a settle
-call needs (omitted here for brevity):
+call needs. That cache is omitted here for brevity; a real merchant needs it:
 
 ```go
 import (
+    "context"
     "encoding/json"
+    "log"
     "net/http"
 
     "github.com/justinstimatze/chit/server"
@@ -68,7 +70,14 @@ http.HandleFunc("/pay", func(w http.ResponseWriter, r *http.Request) {
         return
     }
     if pr.Session != nil {
-        m.CloseSession(r.Context(), pr.Session) // settles for real
+        // Settles for real. Nothing before this line has checked the payment, so
+        // never serve on an error. WithoutCancel: a caller who hangs up must not
+        // cancel a settle that may already have taken their money.
+        if err := m.CloseSession(context.WithoutCancel(r.Context()), pr.Session); err != nil {
+            log.Printf("not served, but the caller may have paid: %v", err)
+            http.Error(w, "settlement failed", http.StatusPaymentRequired)
+            return
+        }
     }
     w.Write([]byte("paid"))
 })
