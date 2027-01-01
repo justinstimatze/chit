@@ -3,7 +3,7 @@ module github.com/justinstimatze/chit
 go 1.25.0
 
 require (
-	github.com/ethereum/go-ethereum v1.17.11
+	github.com/ethereum/go-ethereum v1.17.12
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
